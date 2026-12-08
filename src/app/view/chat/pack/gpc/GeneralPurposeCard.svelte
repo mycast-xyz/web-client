@@ -2,6 +2,8 @@
   import { createEventDispatcher } from 'svelte';
   import { get } from 'svelte/store';
   import { OptionService } from '../../../../service/OptionService';
+  import { weatherCard } from '../../../../model/chat/WeatherCard';
+  import WeatherCardView from './WeatherCard.svelte';
 
   export let title: string;
   export let icon: string;
@@ -9,6 +11,12 @@
   export let orientation: string;
   let isDataSaveMode = get(OptionService.enableDataSave);
   const dispatch = createEventDispatcher();
+  $: weather = weatherCard(title, subtitle, icon);
+  let imageFailed = false;
+  $: {
+    icon;
+    imageFailed = false;
+  }
 
   OptionService.enableDataSave.subscribe((it) => (isDataSaveMode = it));
 </script>
@@ -19,10 +27,17 @@
   <div on:click={(_) => dispatch('click')}>
     (대충 {title} / {subtitle})
   </div>
+{:else if weather}
+  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+  <div on:click={() => dispatch('click')}><WeatherCardView {weather} {icon} /></div>
 {:else}
   <div class="card-info {orientation}" on:click={(_) => dispatch('click')}>
     <div class="img">
-      <img src={icon} alt="{title} 아이콘" />
+      {#if icon && !imageFailed}<img
+          src={icon}
+          alt=""
+          on:error={() => (imageFailed = true)}
+        />{:else}<span class="missing-image" aria-label="이미지 없음">◇</span>{/if}
     </div>
     <div class="info">
       <p class="title">{title}</p>
@@ -49,6 +64,15 @@
       border-right: 1px solid var(--primary-borderground-color);
       background-color: var(--primary-background-color);
       margin: 0px auto;
+      .missing-image {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+        color: var(--primary-foreground-color);
+        opacity: 0.4;
+        font-size: 28px;
+      }
       img {
         width: 100%;
         object-fit: cover;

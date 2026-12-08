@@ -15,6 +15,7 @@
   import { get } from 'svelte/store';
   import EmojiSearchResultView from './emoji/EmojiSearchResultView.svelte';
   import VideoAttachment from './VideoAttachment.svelte';
+  import FileAttachment from './FileAttachment.svelte';
 
   const clipboardManager = new ClipboardManager();
   const chatHistories = new ChatHistoryManager();
@@ -206,6 +207,7 @@
         <i class="fas fa-file-image" />
       </div>
       <VideoAttachment connected={isConnected} />
+      <FileAttachment connected={isConnected} />
     </div>
   </div>
   <input

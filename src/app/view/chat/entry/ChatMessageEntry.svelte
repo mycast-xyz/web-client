@@ -32,6 +32,8 @@
   import ReplyList from './reply/ChatReplyListView.svelte';
   import UploadedVideoPack from '../pack/video/UploadedVideoPack.svelte';
   import { uploadedVideoUrl } from '../../../model/chat/UploadedVideo';
+  import { uploadedFileUrl } from '../../../model/chat/UploadedFile';
+  import UploadedFilePack from '../pack/UploadedFilePack.svelte';
 
   export let message: ChatMessage;
   let menuActive: boolean = false;
@@ -69,6 +71,7 @@
 
   $: pack = getComponent(message.type);
   $: uploadedVideo = uploadedVideoUrl(message.type, message.body);
+  $: uploadedFile = uploadedFileUrl(message.type, message.body);
   $: reactions = message.reactions;
   $: replies = message.replies;
   $: timestamp = convertTimeToString(new Date(message.timestamp).getTime());
@@ -186,7 +189,9 @@
   on:touchend={handleTouchEnd}
 >
   <div class="body">
-    {#if uploadedVideo}
+    {#if uploadedFile}
+      <UploadedFilePack url={uploadedFile} />
+    {:else if uploadedVideo}
       <UploadedVideoPack url={uploadedVideo} />
     {:else if pack}
       <svelte:component this={pack} body={message.body} />
