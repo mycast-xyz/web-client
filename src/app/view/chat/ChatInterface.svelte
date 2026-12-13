@@ -265,10 +265,6 @@
       &.hide {
         display: none;
       }
-
-      &:hover {
-        color: var(--primary-activeground-color);
-      }
     }
 
     & > .sticker-section {
@@ -276,6 +272,9 @@
       align-items: center;
       vertical-align: top;
       height: 30px;
+      & > div:hover {
+        color: var(--primary-activeground-color);
+      }
       & > div:not(.hide) {
         display: inline-flex;
         align-items: center;
