@@ -22,7 +22,7 @@ try{
   page.on('dialog',dialog=>dialog.accept());
   let token='mub_'+'a'.repeat(43),reveals=0;
   const id='11111111-1111-4111-8111-111111111111';
-  let bots=[{id,name:'알림봇',icon:'',tokenActive:true}];
+  let bots=[{id,name:'알림봇',icon:'',tokenActive:true,stream:{server:'rtmp://mycast.xyz/live',streamKey:'bot'+id.replaceAll('-','')}}];
   await page.route('https://mycast.xyz:9011/user-bots**',async route=>{
     const request=route.request();
     const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization,Content-Type','Access-Control-Allow-Methods':'GET,POST,PATCH,PUT,DELETE,OPTIONS'};
@@ -42,23 +42,40 @@ try{
   });
   await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/user-bot.html');
   await page.getByRole('button',{name:'토큰 조회',exact:true}).waitFor();
+  const modal=page.getByRole('dialog');
+  for(const [width,height] of [[461,664],[320,480],[1280,720],[800,760]]) {
+    await page.setViewportSize({width,height});
+    if (width===461) await page.screenshot({path:'../user-bot-narrow.png'});
+    const box=await modal.boundingBox();
+    assert.ok(box.width>250 && Math.abs(box.x*2+box.width-width)<2 && box.y>=0 && box.y+box.height<=height);
+    assert.ok(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    await page.getByText('봇 삭제',{exact:true}).scrollIntoViewIfNeeded();
+    await page.getByText('봇 삭제',{exact:true}).click({trial:true,timeout:3000});
+    await page.getByRole('button',{name:'내 봇 닫기'}).click({trial:true,timeout:3000});
+    await page.getByText('스트림 키 복사',{exact:true}).click();
+    assert.equal(await page.evaluate(()=>window.fixtureCopy),bots[0].stream.streamKey);
+    await page.keyboard.press('Escape');
+    await modal.waitFor({state:'hidden'});
+    await page.getByText('내 봇 관리 열기',{exact:true}).click();
+    await page.getByText('스트림 키 복사',{exact:true}).waitFor();
+  }
   await page.getByRole('button',{name:'토큰 조회',exact:true}).click();
-  await page.locator('input[readonly]').waitFor();
-  assert.equal(await page.locator('input[readonly]').inputValue(),token);
-  assert.equal(await page.locator('input[readonly]').getAttribute('type'),'password');
+  await page.locator('input[type=password]').waitFor();
+  assert.equal(await page.locator('input[type=password]').inputValue(),token);
+  assert.equal(await page.locator('input[type=password]').getAttribute('type'),'password');
   await page.getByRole('button',{name:'복사',exact:true}).click();
   assert.equal(await page.evaluate(()=>window.fixtureCopy),token);
   await page.getByRole('button',{name:'내 봇 닫기',exact:true}).click();
   await page.getByRole('button',{name:'내 봇 관리 열기',exact:true}).click();
   await page.getByRole('button',{name:'토큰 조회',exact:true}).click();
-  await page.locator('input[readonly]').waitFor();
-  assert.equal(await page.locator('input[readonly]').inputValue(),token);assert.equal(reveals,2);
+  await page.locator('input[type=password]').waitFor();
+  assert.equal(await page.locator('input[type=password]').inputValue(),token);assert.equal(reveals,2);
   assert.equal(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}).includes('mub_')),false);
   await page.getByRole('button',{name:'토큰 재발급',exact:true}).click();
-  await page.waitForFunction(expected=>document.querySelector('input[readonly]')?.value===expected,'mub_'+'b'.repeat(43));
+  await page.waitForFunction(expected=>document.querySelector('input[type=password]')?.value===expected,'mub_'+'b'.repeat(43));
   await page.screenshot({path:'../user-bot-web-settings.png'});
   await page.getByRole('button',{name:'토큰 폐기',exact:true}).click();
-  await page.waitForFunction(()=>!document.querySelector('input[readonly]'));
+  await page.waitForFunction(()=>!document.querySelector('input[type=password]'));
   assert.equal(await page.getByRole('button',{name:'토큰 조회',exact:true}).isDisabled(),true);
   await page.getByRole('button',{name:'내 봇 닫기',exact:true}).click();
   await page.evaluate(()=>document.fonts.ready);

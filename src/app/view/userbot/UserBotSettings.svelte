@@ -25,15 +25,16 @@
     finally { busy = false; }
   }
   async function refresh() { bots = await request(); }
+  let dialog: HTMLDialogElement;
   onMount(() => {
+    dialog.showModal();
     const unsubscribe = SessionService.subscribePrivateKey(key => { tokens = {}; show = {}; bots = []; if (key) void run(refresh); });
     return unsubscribe;
   });
   onDestroy(() => { controller.abort(); tokens = {}; });
 </script>
 
-<div class="veil" role="presentation">
-  <section role="dialog" aria-modal="true" aria-label="내 봇" class="user-bot-settings">
+<dialog bind:this={dialog} on:cancel={close} aria-label="내 봇" class="user-bot-settings">
     <header><h3><i class="fas fa-bug" /> 내 봇</h3><button on:click={close} aria-label="내 봇 닫기">✕</button></header>
     <p>계정당 최대 3개 봇의 이름·이미지와 토큰을 관리합니다. 채팅에는 봇 아이콘과 소유자 닉네임이 표시됩니다.</p>
     <form on:submit|preventDefault={() => run(async () => {
@@ -81,17 +82,16 @@
       </article>
     {/each}
     <p role="status">{busy ? '처리 중…' : status}</p>
-  </section>
-</div>
+</dialog>
 <style>
-  .veil { position:fixed; inset:0; z-index:1000; background:#0008; display:flex; align-items:center; justify-content:center; }
-  .user-bot-settings { color:var(--primary-foreground-color); background:var(--primary-background-color); width:440px; max-width:calc(100vw - 24px); max-height:85vh; overflow:auto; padding:16px; border-radius:5px; }
-  header { display:flex; align-items:center; justify-content:space-between; }
+  dialog::backdrop { background:#0008; }
+  .user-bot-settings { color:var(--primary-foreground-color); background:var(--primary-background-color); position:fixed; inset:0; margin:auto; box-sizing:border-box; border:0; width:440px; max-width:calc(100vw - 24px); max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; padding:0 16px 16px; border-radius:6px; text-align:left; }
+  header { position:sticky; top:0; z-index:1; padding:10px 0; background:var(--primary-background-color); display:flex; align-items:center; justify-content:space-between; }
   header h3 { margin:0; } header button { margin:0; }
   label { display:block; font-size:13px; margin:8px 0; }
-  input { width:100%; margin:4px 0; color:inherit; background:var(--primary-hoverground-color); }
+  input { box-sizing:border-box; width:100%; margin:4px 0; color:inherit; background:var(--primary-hoverground-color); }
   article { border-top:1px solid #8885; margin-top:16px; padding-top:12px; }
-  p { font-size:13px; margin:8px 0; }
+  p { line-height:1.5; font-size:13px; margin:8px 0; }
   button { cursor:pointer; margin:3px; padding:6px 9px; color:inherit; background:var(--primary-hoverground-color); border:1px solid #8886; border-radius:3px; }
   button:hover:not(:disabled) { border-color:var(--primary-activeground-color); }
   button:disabled { opacity:.5; cursor:default; }
