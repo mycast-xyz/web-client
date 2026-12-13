@@ -2,7 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { SessionService } from '../../service/SessionService';
   export let close: () => void;
-  type Bot = { id: string; name: string; icon: string; tokenActive: boolean };
+  type Bot = { id: string; name: string; icon: string; tokenActive: boolean; stream?: { server: string; streamKey: string } };
   const api = import.meta.env.VITE_USER_BOT_API || 'https://mycast.xyz:9011/user-bots';
   const controller = new AbortController();
   let bots: Bot[] = [], name = '', icon = '', status = '', busy = false;
@@ -47,6 +47,14 @@
       <article>
         <label>봇 이름<input bind:value={bot.name} maxlength="32" /></label>
         <label>이미지 URL<input bind:value={bot.icon} type="url" /></label>
+        {#if bot.stream}
+          <label>방송 서버<input readonly value={bot.stream.server} /></label>
+          <label>봇 스트림 키<input readonly value={bot.stream.streamKey} /></label>
+          <button disabled={busy} on:click={() => run(async () => {
+            if (bot.stream) await navigator.clipboard.writeText(bot.stream.streamKey);
+            status = '봇 스트림 키를 복사했습니다.';
+          })}>스트림 키 복사</button>
+        {/if}
         <p>{bot.tokenActive ? '토큰 사용 가능' : '토큰 폐기 또는 만료'}</p>
         <button disabled={busy} on:click={() => run(async () => { await request('/' + bot.id, 'PATCH', {name:bot.name,icon:bot.icon}); status = '저장했습니다.'; })}>프로필 저장</button>
         <button disabled={busy || !bot.tokenActive} on:click={() => run(async () => { tokens[bot.id] = (await request('/' + bot.id + '/token')).token; })}>토큰 조회</button>
